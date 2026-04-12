@@ -14,65 +14,33 @@ public class BookingManager {
     }
 
     public void lockSeats(final Screening screening, final List<Seat> seats, final User user) {
+        // Lock the screening to ensure atomicity for the whole set
+        synchronized (screening) {
+            // 1. Validate ALL seats first
+            for (final Seat seat : seats) {
+                if (seat.getSeatStatus() != SeatStatus.AVAILABLE) {
+                    throw new RuntimeException("One or more seats are unavailable");
+                }
+            }
+
+            // 2. If all pass, lock ALL seats
+            for (final Seat seat : seats) {
+                seat.setSeatStatus(SeatStatus.LOCKED);
+                seat.setLockReleaseAt(System.currentTimeMillis() + 300000);
+                seat.setUser(user);
+            }
+        }
+    }
+
+    public void bookSeats(final Screening screening, final List<Seat> seats, final User user) {
         validateScreeningSeats(screening, seats);
 
-        boolean allPass = true;
-
-        for (final Seat seat : seats) {
-            synchronized (seat) {
-                if (seat.getSeatStatus() != SeatStatus.AVAILABLE) {
-                    allPass = false;
-                    break;
-                } else {
-                    seat.setSeatStatus(SeatStatus.LOCKED);
-                    seat.setUser(user);
-                    seat.setLockReleaseAt(System.currentTimeMillis() + 5 * 60 * 1000);
-                }
-            }
-        }
-
-        if (!allPass) {
-            rollbackSeatLocking(seats, user);
-            throw new RuntimeException("Seats couldn't be locked");
-        }
-    }
-
-    public void bookSeats(final List<Seat> seats, final User user) {
-        boolean allPass = true;
-
-        for (final Seat seat : seats) {
-            synchronized (seat) {
+        synchronized (screening) {
+            for (final Seat seat : seats) {
                 if (seat.getSeatStatus() != SeatStatus.LOCKED || !Objects.equals(user.getId(), seat.getUser().getId())) {
-                    allPass = false;
-                    break;
+                    throw new RuntimeException("Seat was not locked by the same user");
                 } else {
                     seat.setSeatStatus(SeatStatus.BOOKED);
-                }
-            }
-        }
-
-        if (!allPass) {
-            rollbackSeatBooking(seats, user);
-        }
-    }
-
-    private void rollbackSeatLocking(final List<Seat> seats, final User user) {
-        for (final Seat seat : seats) {
-            synchronized (seat) {
-                if (seat.getSeatStatus() == SeatStatus.LOCKED && seat.getUser().getId().equals(user.getId())) {
-                    seat.setSeatStatus(SeatStatus.AVAILABLE);
-                    seat.setUser(null);
-                }
-            }
-        }
-    }
-
-    private void rollbackSeatBooking(final List<Seat> seats, final User user) {
-        for (final Seat seat : seats) {
-            synchronized (seat) {
-                if (seat.getSeatStatus() == SeatStatus.BOOKED && seat.getUser().getId().equals(user.getId())) {
-                    seat.setSeatStatus(SeatStatus.AVAILABLE);
-                    seat.setUser(null);
                 }
             }
         }
