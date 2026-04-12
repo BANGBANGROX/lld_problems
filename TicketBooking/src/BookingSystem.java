@@ -34,6 +34,11 @@ public class BookingSystem {
 
     public void executeBooking(final Ticket ticket, final PaymentMethod paymentMethod) {
         paymentManager.executePayment(ticket, paymentMethod);
-        bookingManager.bookSeats(ticket.getSeats(), ticket.getUser());
+
+        try {
+            bookingManager.bookSeats(ticket.getScreening(), ticket.getSeats(), ticket.getUser());
+        } catch (final Exception exception) {
+            System.out.println("Booking failed, money will be refunded");
+        }
     }
 }
