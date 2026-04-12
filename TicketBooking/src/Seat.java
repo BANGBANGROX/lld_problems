@@ -33,7 +33,7 @@ public class Seat {
     private final String id;
 
     public SeatStatus getSeatStatus() {
-        if (seatStatus == SeatStatus.LOCKED && getLockReleaseAt() >= System.currentTimeMillis()) {
+        if (seatStatus == SeatStatus.LOCKED && System.currentTimeMillis() >= getLockReleaseAt()) {
             setSeatStatus(SeatStatus.AVAILABLE);
             setLockReleaseAt(0);
         }
