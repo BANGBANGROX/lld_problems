@@ -18,7 +18,7 @@ public class BookingManager {
         synchronized (screening) {
             // 1. Validate ALL seats first
             for (final Seat seat : seats) {
-                if (!isSeatAvailable(seat)) {
+                if (seat.getSeatStatus() != SeatStatus.AVAILABLE) {
                     throw new RuntimeException("One or more seats are unavailable");
                 }
             }
@@ -52,10 +52,5 @@ public class BookingManager {
                 throw new RuntimeException("Seat not available in the screening");
             }
         }
-    }
-
-    private boolean isSeatAvailable(final Seat seat) {
-        return seat.getSeatStatus() == SeatStatus.AVAILABLE ||
-                (seat.getSeatStatus() == SeatStatus.LOCKED && seat.getLockReleaseAt() >= System.currentTimeMillis());
     }
 }
